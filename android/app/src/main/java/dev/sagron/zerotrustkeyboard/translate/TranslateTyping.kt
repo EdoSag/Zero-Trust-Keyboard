@@ -191,7 +191,8 @@ class TranslateTyping(private val ime: LatinIME) : TranslateBarView.Listener {
         bar?.showDone(current.done)
     }
 
-    private fun startProofread() {
+    /** Proofreads [given], or else the selected text or the whole field. */
+    private fun startProofread(given: Source? = null) {
         val model = dev.sagron.zerotrustkeyboard.lm.LanguageModels.installed(ime)
         if (!dev.sagron.zerotrustkeyboard.lm.LanguageModels.available || model == null) {
             toast(R.string.zt_proofread_needs_model)
@@ -202,7 +203,7 @@ class TranslateTyping(private val ime: LatinIME) : TranslateBarView.Listener {
             toast(R.string.zt_proofread_not_here)
             return
         }
-        val source = source()
+        val source = given ?: source()
         if (source == null || source.text.isBlank()) {
             toast(R.string.zt_proofread_nothing)
             return
@@ -314,8 +315,14 @@ class TranslateTyping(private val ime: LatinIME) : TranslateBarView.Listener {
                 close()
                 // ZT Assist cannot do it (no model in it yet, too old): the keyboard's own
                 // model proofreads as it did before, when there is one.
-                if (!rewrite && result.failure.ownModelCanTry && ownModel() != null) startProofread()
-                else toast(assistFailureText(result.failure, rewrite))
+                if (!rewrite && result.failure.ownModelCanTry && ownModel() != null) {
+                    // The same text the user asked about, never a new reading of the field:
+                    // the selection may have changed or gone while ZT Assist was loading.
+                    if (holds(current.start, current.original)) startProofread(source)
+                    else toast(R.string.zt_translate_text_changed)
+                } else {
+                    toast(assistFailureText(result.failure, rewrite))
+                }
                 return@ask
             }
             val answer = (result as AssistWriting.Result.Answer).text
