@@ -1648,7 +1648,7 @@ public class LatinIME extends InputMethodService implements
         if (!hasSuggestionStripView()) return false;
         // ZT Keyboard: a card's security code field is not a one-time code field.
         final boolean cardField = dev.sagron.zerotrustkeyboard.wallet.WalletCardSuggestion.INSTANCE.fits(
-                getCurrentInputEditorInfo(), isTextFieldEmpty());
+                getCurrentInputEditorInfo());
         // ZT Keyboard: a one-time code from a recent text message comes first.
         final View codeView = cardField ? null : dev.sagron.zerotrustkeyboard.otp.SmsCodeSuggestion.INSTANCE.view(
                 this, getCurrentInputEditorInfo(), mSuggestionStripView, isTextFieldEmpty());

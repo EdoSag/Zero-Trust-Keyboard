@@ -34,12 +34,23 @@ class WalletCardSuggestionTest {
             assertTrue(f in ZtApps.CARD_FIELDS)
     }
 
+    @Test fun aHalfTypedCardFieldIsStillACardField() {
+        // No chip once typing started, but code chips stay away all the same.
+        assertNull(field(number, "Card number", empty = false))
+        assertEquals("number", WalletCardSuggestion.kindOf(number, "Card number", null))
+        assertEquals("cvv", WalletCardSuggestion.kindOf(numberPassword, "CVC", null))
+    }
+
     @Test fun otherFieldsGetNoChip() {
         assertNull(field(text, "Search"))
         assertNull(field(number, "Enter the 6-digit code"))
         assertNull(field(text, "Full name"))
         assertNull(field(number, "Phone number"))
         assertNull(field(number, null))
+        // One-time code wording wins over card-like words.
+        assertNull(field(number, "Enter the verification number sent to your phone"))
+        assertNull(field(number, "Security code we sent by SMS"))
+        assertNull(field(number, "קוד אבטחה שנשלח בהודעה"))
         // Not when something is typed already, not in notes or date pickers.
         assertNull(field(number, "Card number", empty = false))
         assertNull(field(text or InputType.TYPE_TEXT_FLAG_MULTI_LINE, "Card number"))
