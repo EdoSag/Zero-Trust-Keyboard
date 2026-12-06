@@ -1475,4 +1475,17 @@ New dictionary:
     <string name="zt_writing_assist_untrusted">An app on this phone uses the name of ZT Assist but is not signed by Zero-Trust, so the keyboard does not use it.</string>
     <string name="zt_writing_use_assist">Proofread with ZT Assist</string>
     <string name="zt_writing_use_assist_summary">Better, above all in Hebrew, but slower. When ZT Assist has no model yet, the keyboard\'s own model is used.</string>
+    <!-- The user's own emoji, made from pictures -->
+    <string name="zt_custom_emoji">My emoji</string>
+    <string name="zt_custom_emoji_add">Add from pictures</string>
+    <string name="zt_custom_emoji_empty">Tap + to make your own emoji from pictures.</string>
+    <string name="zt_custom_emoji_about">Make your own emoji from pictures on this phone. They are sent as small pictures, so they work in apps that take pictures from a keyboard, like most chat apps. They stay on this phone until you send them. Tap an emoji here to remove it.</string>
+    <string name="zt_custom_emoji_none">No emoji of your own yet.</string>
+    <string name="zt_custom_emoji_remove_question">Remove this emoji?</string>
+    <string name="zt_custom_emoji_remove">Remove</string>
+    <string name="zt_custom_emoji_full">You can keep up to %d emoji of your own. Remove some to add more.</string>
+    <string name="zt_custom_emoji_failed">Some pictures could not be added.</string>
+    <string name="zt_custom_emoji_send_failed">This emoji could not be sent.</string>
+    <string name="zt_custom_emoji_no_chooser">No app on this phone can choose pictures.</string>
+    <string name="zt_custom_emoji_not_here">This app does not take pictures here. Your own emoji work in chat apps.</string>
 </resources>

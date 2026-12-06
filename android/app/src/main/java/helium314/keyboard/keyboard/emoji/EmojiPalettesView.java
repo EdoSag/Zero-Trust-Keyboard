@@ -6,10 +6,12 @@
 
 package helium314.keyboard.keyboard.emoji;
 
+import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
@@ -22,10 +24,14 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.inputmethod.EditorInfoCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
+import dev.sagron.zerotrustkeyboard.emoji.CustomEmojiActivity;
+import dev.sagron.zerotrustkeyboard.emoji.CustomEmojiAdapter;
+import dev.sagron.zerotrustkeyboard.emoji.CustomEmojiStore;
 import helium314.keyboard.event.HapticEvent;
 import helium314.keyboard.keyboard.Key;
 import helium314.keyboard.keyboard.Keyboard;
@@ -68,7 +74,7 @@ import static helium314.keyboard.latin.common.Constants.NOT_A_COORDINATE;
  * Because of the above reasons, this class doesn't extend {@link KeyboardView}.
  */
 public final class EmojiPalettesView extends LinearLayout
-        implements View.OnClickListener, EmojiViewCallback {
+        implements View.OnClickListener, EmojiViewCallback, CustomEmojiAdapter.Listener {
     private static final class PagerViewHolder extends RecyclerView.ViewHolder {
         private long mCategoryId;
 
@@ -125,11 +131,23 @@ public final class EmojiPalettesView extends LinearLayout
             return viewHolder;
         }
 
+        // ZT: the page of the user's own emoji is a grid of pictures, so it never shares a view with the other pages
+        @Override
+        public int getItemViewType(int position) {
+            return getItemId(position) == EmojiCategory.Category.CUSTOM.ordinal() ? 1 : 0;
+        }
+
         @Override
         public void onBindViewHolder(PagerViewHolder holder, int position) {
             holder.mCategoryId = getItemId(position);
             var recyclerView = getRecyclerView(holder.itemView);
             mViews.put(position, recyclerView);
+            if (holder.mCategoryId == EmojiCategory.Category.CUSTOM.ordinal()) {
+                new CustomEmojiAdapter(getContext(), EmojiPalettesView.this).attachTo(recyclerView,
+                        ResourceUtils.getKeyboardWidth(getContext(), Settings.getValues())
+                                - mPager.getPaddingLeft() - mPager.getPaddingRight());
+                return;
+            }
             recyclerView.setAdapter(new EmojiPalettesAdapter(
                 mEmojiCategory,
                 EmojiCategory.Category.getEntries().get((int) holder.mCategoryId),
@@ -171,6 +189,12 @@ public final class EmojiPalettesView extends LinearLayout
             if (categoryId != mEmojiCategory.getCurrentCategory().ordinal()) {
                 return;
             }
+            if (categoryId == EmojiCategory.Category.CUSTOM.ordinal()) {
+                // ZT: one grid, no pages to count
+                mEmojiCategoryPageIndicatorView.setCategoryPageId(1, 0, 0f);
+                mEmojiCategory.setCurrentCategoryPageId(0);
+                return;
+            }
 
             final int offset = recyclerView.computeVerticalScrollOffset();
             final int extent = recyclerView.computeVerticalScrollExtent();
@@ -200,6 +224,7 @@ public final class EmojiPalettesView extends LinearLayout
     private KeyboardActionListener mKeyboardActionListener = KeyboardActionListener.EMPTY_LISTENER;
     private final EmojiCategory mEmojiCategory;
     private ViewPager2 mPager;
+    private EditorInfo mEditorInfo; // ZT: to know whether the app being typed in takes pictures
 
     public EmojiPalettesView(final Context context, final AttributeSet attrs) {
         this(context, attrs, R.attr.emojiPalettesViewStyle);
@@ -325,6 +350,34 @@ public final class EmojiPalettesView extends LinearLayout
             mKeyboardActionListener.onCodeInput(KeyCode.ALPHA, NOT_A_COORDINATE, NOT_A_COORDINATE, false);
     }
 
+    /** ZT: one of the user's own emoji was tapped. It is sent as a small picture, where the app takes pictures. */
+    @Override
+    public void onCustomEmojiPicked(@NonNull File file) {
+        AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS);
+        final String mime = CustomEmojiStore.INSTANCE.mimeOf(file.getName());
+        final String[] accepted = mEditorInfo == null ? null : EditorInfoCompat.getContentMimeTypes(mEditorInfo);
+        if (mime == null || !CustomEmojiStore.INSTANCE.accepts(accepted, mime)) {
+            KeyboardSwitcher.getInstance().showToast(getResources().getString(R.string.zt_custom_emoji_not_here), true);
+            return;
+        }
+        try {
+            mKeyboardActionListener.onContent(CustomEmojiStore.INSTANCE.contentInfo(getContext(), file));
+        } catch (RuntimeException e) { // the file is gone, or cannot be shared
+            KeyboardSwitcher.getInstance().showToast(getResources().getString(R.string.zt_custom_emoji_send_failed), true);
+        }
+    }
+
+    /** ZT: the plus tile, or a long press on one of the user's own emoji. */
+    @Override
+    public void onCustomEmojiManage(boolean add) {
+        AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS);
+        try {
+            getContext().startActivity(CustomEmojiActivity.intent(getContext(), add));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            // nothing to open: leave the keyboard as it is
+        }
+    }
+
     @Override
     public void onRemoveRecentsKey(Key key)
     {
@@ -362,6 +415,9 @@ public final class EmojiPalettesView extends LinearLayout
     public void startEmojiPalettes(final KeyVisualAttributes keyVisualAttr,
                final EditorInfo editorInfo, final KeyboardActionListener keyboardActionListener) {
         initialize();
+        mEditorInfo = editorInfo;
+        // ZT: emoji may have been added or removed on the "My emoji" screen since the last time
+        mPager.getAdapter().notifyItemChanged(mEmojiCategory.getTabIdFromCategoryId(EmojiCategory.Category.CUSTOM));
 
         setupBottomRowKeyboard(editorInfo, keyboardActionListener);
         final KeyDrawParams params = new KeyDrawParams();

@@ -66,6 +66,14 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
                 android:taskAffinity=""
                 android:exported="false" />
 
+        <!-- ZT: add and remove the user's own emoji. Opened from settings and from the emoji keyboard. -->
+        <activity android:name="dev.sagron.zerotrustkeyboard.emoji.CustomEmojiActivity"
+                android:theme="@style/platformActivityTheme"
+                android:label="@string/zt_custom_emoji"
+                android:excludeFromRecents="true"
+                android:taskAffinity=""
+                android:exported="false" />
+
         <activity android:name="helium314.keyboard.settings.SettingsActivity"
                 android:theme="@style/platformActivityTheme"
                 android:icon="@mipmap/ic_launcher"

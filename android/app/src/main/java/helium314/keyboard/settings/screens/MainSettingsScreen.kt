@@ -53,6 +53,7 @@ fun MainSettingsScreen(
         settings = emptyList(),
     ) {
         val enabledSubtypes = SubtypeSettings.getEnabledSubtypes(true)
+        val ztContext = LocalContext.current
         Scaffold(contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) { innerPadding ->
             Column(
                 Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
@@ -77,6 +78,13 @@ fun MainSettingsScreen(
                     name = stringResource(R.string.settings_screen_toolbar),
                     onClick = onClickToolbar,
                     icon = R.drawable.ic_settings_toolbar
+                ) { NextScreenIcon() }
+                Preference( // ZT: the user's own emoji, made from pictures
+                    name = stringResource(R.string.zt_custom_emoji),
+                    onClick = {
+                        ztContext.startActivity(dev.sagron.zerotrustkeyboard.emoji.CustomEmojiActivity.intent(ztContext, false))
+                    },
+                    icon = R.drawable.ic_emoji_custom
                 ) { NextScreenIcon() }
                 if (JniUtils.sGestureTypingAvailable)
                     Preference(
