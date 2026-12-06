@@ -91,14 +91,18 @@ object CustomEmojiStore {
             val (w, h) = targetSize(read.width, read.height)
             val matrix = Matrix()
             matrix.postScale(w.toFloat() / read.width, h.toFloat() / read.height)
-            val turn = rotation(context, uri)
-            if (turn != 0) matrix.postRotate(turn.toFloat())
+            turnUpright(matrix, orientation(context, uri))
             val small = Bitmap.createBitmap(read, 0, 0, read.width, read.height, matrix, true)
-            val temp = File(folder, "adding.tmp")
-            temp.outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            if (small !== read) small.recycle()
-            read.recycle()
-            if (temp.renameTo(File(folder, fileName(now, index, "png")))) Added.YES else Added.FAILED
+            // Its own temporary file, so two batches running at once never write over each other.
+            val temp = File.createTempFile("adding", ".tmp", folder)
+            try {
+                temp.outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                if (temp.renameTo(File(folder, fileName(now, index, "png")))) Added.YES else Added.FAILED
+            } finally {
+                temp.delete() // gone already when it was renamed
+                if (small !== read) small.recycle()
+                read.recycle()
+            }
         } catch (e: Throwable) { // also OutOfMemoryError and SecurityException
             Log.w(TAG, "could not add a custom emoji", e)
             Added.FAILED
@@ -106,9 +110,18 @@ object CustomEmojiStore {
     }
 
     private fun copyGif(context: Context, uri: Uri, target: File): Boolean {
-        val temp = File(target.parentFile, "adding.tmp")
+        val temp = File.createTempFile("adding", ".tmp", target.parentFile)
         var total = 0L
-        context.contentResolver.openInputStream(uri)?.use { input ->
+        val opened = try {
+            context.contentResolver.openInputStream(uri)
+        } catch (e: Exception) {
+            null
+        }
+        if (opened == null) {
+            temp.delete()
+            return false
+        }
+        opened.use { input ->
             temp.outputStream().use { output ->
                 val buffer = ByteArray(64 * 1024)
                 while (true) {
@@ -119,29 +132,48 @@ object CustomEmojiStore {
                     output.write(buffer, 0, n)
                 }
             }
-        } ?: return false
+        }
         if (total == 0L || total > MAX_GIF_BYTES) {
             temp.delete()
             return false
         }
-        return temp.renameTo(target)
+        if (temp.renameTo(target)) return true
+        temp.delete()
+        return false
     }
 
-    /** Phone cameras store a photo lying on its side with a note on how to turn it. */
-    private fun rotation(context: Context, uri: Uri): Int {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return 0
+    /** Phone cameras store a photo lying on its side, or mirrored, with a note on how it should be shown. */
+    private fun orientation(context: Context, uri: Uri): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return ExifInterface.ORIENTATION_NORMAL
         return try {
             context.contentResolver.openInputStream(uri)?.use {
-                when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                    ExifInterface.ORIENTATION_ROTATE_90 -> 90
-                    ExifInterface.ORIENTATION_ROTATE_180 -> 180
-                    ExifInterface.ORIENTATION_ROTATE_270 -> 270
-                    else -> 0
-                }
-            } ?: 0
+                ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            } ?: ExifInterface.ORIENTATION_NORMAL
         } catch (e: Exception) {
-            0
+            ExifInterface.ORIENTATION_NORMAL
         }
+    }
+
+    /** Adds to [matrix] the turn and the mirroring that the photo's note asks for, all eight cases. */
+    private fun turnUpright(matrix: Matrix, orientation: Int) {
+        val (degrees, mirrored) = uprightTurn(orientation)
+        if (mirrored) matrix.postScale(-1f, 1f)
+        if (degrees != 0) matrix.postRotate(degrees.toFloat())
+    }
+
+    /**
+     * For a photo's orientation note (1 to 8): whether to mirror it left to right first, and how
+     * far to turn it clockwise after that.
+     */
+    fun uprightTurn(orientation: Int): Pair<Int, Boolean> = when (orientation) {
+        2 -> 0 to true      // mirrored left to right
+        3 -> 180 to false   // upside down
+        4 -> 180 to true    // mirrored top to bottom
+        5 -> 270 to true    // transposed
+        6 -> 90 to false    // on its side
+        7 -> 90 to true     // transversed
+        8 -> 270 to false   // on its other side
+        else -> 0 to false
     }
 
     fun remove(file: File) {

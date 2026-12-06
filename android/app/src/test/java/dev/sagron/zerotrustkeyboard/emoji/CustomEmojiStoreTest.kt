@@ -60,4 +60,16 @@ class CustomEmojiStoreTest {
         assertEquals(6, CustomEmojiAdapter.columns(1080, 2.75f))
         assertEquals(16, CustomEmojiAdapter.columns(2816, 2.75f))
     }
+
+    @Test fun `every orientation note of a photo is undone, the mirrored ones too`() {
+        assertEquals(0 to false, CustomEmojiStore.uprightTurn(1))
+        assertEquals(0 to true, CustomEmojiStore.uprightTurn(2))
+        assertEquals(180 to false, CustomEmojiStore.uprightTurn(3))
+        assertEquals(180 to true, CustomEmojiStore.uprightTurn(4))
+        assertEquals(270 to true, CustomEmojiStore.uprightTurn(5))
+        assertEquals(90 to false, CustomEmojiStore.uprightTurn(6))
+        assertEquals(90 to true, CustomEmojiStore.uprightTurn(7))
+        assertEquals(270 to false, CustomEmojiStore.uprightTurn(8))
+        assertEquals(0 to false, CustomEmojiStore.uprightTurn(0))
+    }
 }
