@@ -36,11 +36,14 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
     private val maxRecentsKeyCount = context.resources.getInteger(R.integer.config_emoji_keyboard_max_recents_key_count)
 
     private val categoryTabIconId = IntArray(Category.entries.size) { i ->
-        emojiPaletteViewAttr.getResourceId(Category.entries[i].iconAttr, 0)
+        // ZT: the user's own emoji have one icon for every keyboard style
+        if (Category.entries[i] == Category.CUSTOM) R.drawable.ic_emoji_custom
+        else emojiPaletteViewAttr.getResourceId(Category.entries[i].iconAttr, 0)
     }
 
     val shownCategories = listOfNotNull(
         CategoryProperties(Category.RECENTS),
+        CategoryProperties(Category.CUSTOM), // ZT: "My emoji", made from the user's pictures
         CategoryProperties(Category.SMILEYS),
         CategoryProperties(Category.PEOPLE),
         CategoryProperties(Category.NATURE),
@@ -90,7 +93,9 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
 
     fun getCategoryTabIcon(category: Category) = categoryTabIconId[category.ordinal]
 
-    fun getAccessibilityDescription(category: Category) = context.getString(category.element.descriptionResId)
+    fun getAccessibilityDescription(category: Category) =
+        if (category == Category.CUSTOM) context.getString(R.string.zt_custom_emoji)
+        else context.getString(category.element.descriptionResId)
 
     val currentCategoryPageCount get() = getCategoryPageCount(currentCategory)
 
@@ -111,6 +116,7 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
     val recentTabId get() = getTabIdFromCategoryId(Category.RECENTS)
 
     private fun computeCategoryPageCount(category: Category): Int {
+        if (category == Category.CUSTOM) return 1 // one scrolling grid of pictures, not pages of keys
         val keyboard = layoutSet.getKeyboard(category.element)
         return (keyboard.sortedKeys.size - 1) / computeMaxKeyCountPerPage() + 1
     }
@@ -181,7 +187,10 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
         OBJECTS(KeyboardElement.EMOJI_OBJECTS, R.styleable.EmojiPalettesView_iconEmojiObjectsTab),
         SYMBOLS(KeyboardElement.EMOJI_SYMBOLS, R.styleable.EmojiPalettesView_iconEmojiSymbolsTab),
         FLAGS(KeyboardElement.EMOJI_FLAGS, R.styleable.EmojiPalettesView_iconEmojiFlagsTab),
-        EMOTICONS(KeyboardElement.EMOJI_EMOTICONS, R.styleable.EmojiPalettesView_iconEmojiEmoticonsTab)
+        EMOTICONS(KeyboardElement.EMOJI_EMOTICONS, R.styleable.EmojiPalettesView_iconEmojiEmoticonsTab),
+        // ZT: the user's own emoji. Kept last because the last shown category is stored by its place in
+        // this list. It has no keyboard of keys: its element and icon here are never used.
+        CUSTOM(KeyboardElement.EMOJI_RECENTS, R.styleable.EmojiPalettesView_iconEmojiRecentsTab)
     }
 
     companion object {

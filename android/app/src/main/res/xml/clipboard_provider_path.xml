@@ -3,4 +3,8 @@
     <files-path
         name="clipboard_data"
         path="clipboard/"/>
+    <!-- ZT: the user's own emoji, handed to the app being typed in as small pictures -->
+    <files-path
+        name="custom_emoji"
+        path="custom_emoji/"/>
 </paths>
