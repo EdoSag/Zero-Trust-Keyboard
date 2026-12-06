@@ -30,6 +30,15 @@ object ZtApps {
     const val EXTRA_VALID_UNTIL = "bz.zerotrust.extra.VALID_UNTIL"
     const val AUTHENTICATOR_PACKAGE = "dev.sagron.zerotrustauthenticator"
 
+    /**
+     * Asks only for one detail of a payment card (ZT Wallet): which one is in
+     * [EXTRA_CARD_FIELD], one of [CARD_FIELDS]. The answer is that detail alone, in [EXTRA_TEXT].
+     */
+    const val CATEGORY_CARD = "bz.zerotrust.category.CARD"
+    const val EXTRA_CARD_FIELD = "bz.zerotrust.extra.CARD_FIELD"
+    val CARD_FIELDS = setOf("number", "expiry", "expiryMonth", "expiryYear", "cvv", "name")
+    const val WALLET_PACKAGE = "dev.sagron.zerotrustwallet"
+
     class Source(val component: ComponentName, val label: String)
 
     /** The apps that answer [ACTION_PICK_TEXT] and are signed with the keyboard's own key. */
@@ -53,9 +62,15 @@ object ZtApps {
     fun pickIntent(source: Source): Intent = Intent(ACTION_PICK_TEXT).setComponent(source.component)
 
     /** ZT Authenticator, when it is on this phone, answers code requests and is signed with our key. */
-    fun authenticator(context: Context): Source? {
+    fun authenticator(context: Context): Source? = answering(context, CATEGORY_ONE_TIME_CODE, AUTHENTICATOR_PACKAGE)
+
+    /** ZT Wallet, when it is on this phone, answers card requests and is signed with our key. */
+    fun wallet(context: Context): Source? = answering(context, CATEGORY_CARD, WALLET_PACKAGE)
+
+    /** The pick screen of [packageName] for [category], only when it is signed with our key. */
+    private fun answering(context: Context, category: String, packageName: String): Source? {
         val pm = context.packageManager
-        val intent = Intent(ACTION_PICK_TEXT).addCategory(CATEGORY_ONE_TIME_CODE).setPackage(AUTHENTICATOR_PACKAGE)
+        val intent = Intent(ACTION_PICK_TEXT).addCategory(category).setPackage(packageName)
         val activity = try {
             pm.queryIntentActivities(intent, 0).firstOrNull()?.activityInfo
         } catch (e: Exception) {
@@ -64,6 +79,11 @@ object ZtApps {
         if (pm.checkSignatures(context.packageName, activity.packageName) != PackageManager.SIGNATURE_MATCH) return null
         return Source(ComponentName(activity.packageName, activity.name), activity.applicationInfo.loadLabel(pm).toString())
     }
+
+    /** Asks [source] for one detail ([field], one of [CARD_FIELDS]) of a card the user picks. */
+    fun cardIntent(source: Source, field: String): Intent =
+        Intent(ACTION_PICK_TEXT).addCategory(CATEGORY_CARD).setComponent(source.component)
+            .putExtra(EXTRA_CARD_FIELD, field)
 
     /** Asks [source] for a one-time code for the text field of the app [forPackage]. */
     fun codeIntent(source: Source, forPackage: String?, forDomain: String?): Intent =

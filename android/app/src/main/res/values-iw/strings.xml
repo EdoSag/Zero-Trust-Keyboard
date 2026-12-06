@@ -647,6 +647,11 @@
     <string name="zt_sms_code_dismiss">"סגירת הקוד"</string>
     <string name="zt_authenticator_code">"קוד מ־%s"</string>
     <string name="zt_authenticator_code_dismiss">"הסתרת כפתור הקוד בשדה הזה"</string>
+    <string name="zt_wallet_card_number">"מספר כרטיס מ־%s"</string>
+    <string name="zt_wallet_card_expiry">"תוקף מ־%s"</string>
+    <string name="zt_wallet_card_cvv">"קוד אבטחה מ־%s"</string>
+    <string name="zt_wallet_card_name">"שם בעל הכרטיס מ־%s"</string>
+    <string name="zt_wallet_card_dismiss">"הסתרת כפתור הכרטיס בשדה הזה"</string>
     <string name="zt_proofread" tools:keep="@string/zt_proofread">"הגהה"</string>
     <string name="zt_proofread_working">"מגיה…"</string>
     <string name="zt_proofread_working_time">"מגיה… %d ש׳"</string>
