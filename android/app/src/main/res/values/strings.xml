@@ -1415,6 +1415,11 @@ New dictionary:
     <string name="zt_sms_code_dismiss">Dismiss the code</string>
     <string name="zt_authenticator_code">Code from %s</string>
     <string name="zt_authenticator_code_dismiss">Hide the code button for this field</string>
+    <string name="zt_wallet_card_number">Card number from %s</string>
+    <string name="zt_wallet_card_expiry">Expiry date from %s</string>
+    <string name="zt_wallet_card_cvv">Security code from %s</string>
+    <string name="zt_wallet_card_name">Name on card from %s</string>
+    <string name="zt_wallet_card_dismiss">Hide the card button for this field</string>
     <string name="zt_proofread" tools:keep="@string/zt_proofread">Proofread</string>
     <string name="zt_proofread_working">Proofreading…</string>
     <string name="zt_proofread_working_time">Proofreading… %d s</string>

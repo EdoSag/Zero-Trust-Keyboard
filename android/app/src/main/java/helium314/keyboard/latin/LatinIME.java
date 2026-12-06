@@ -1646,15 +1646,27 @@ public class LatinIME extends InputMethodService implements
      */
     public boolean tryShowClipboardSuggestion() {
         if (!hasSuggestionStripView()) return false;
+        // ZT Keyboard: a card's security code field is not a one-time code field.
+        final boolean cardField = dev.sagron.zerotrustkeyboard.wallet.WalletCardSuggestion.INSTANCE.fits(
+                getCurrentInputEditorInfo(), isTextFieldEmpty());
         // ZT Keyboard: a one-time code from a recent text message comes first.
-        final View codeView = dev.sagron.zerotrustkeyboard.otp.SmsCodeSuggestion.INSTANCE.view(
+        final View codeView = cardField ? null : dev.sagron.zerotrustkeyboard.otp.SmsCodeSuggestion.INSTANCE.view(
                 this, getCurrentInputEditorInfo(), mSuggestionStripView, isTextFieldEmpty());
         if (codeView != null) {
             mSuggestionStripView.setExternalSuggestionView(codeView, false);
             return true;
         }
+        // ZT Keyboard: a card detail from ZT Wallet, on checkout fields that ask for one.
+        if (cardField) {
+            final View cardView = dev.sagron.zerotrustkeyboard.wallet.WalletCardSuggestion.INSTANCE.view(
+                    this, getCurrentInputEditorInfo(), mSuggestionStripView, isTextFieldEmpty());
+            if (cardView != null) {
+                mSuggestionStripView.setExternalSuggestionView(cardView, false);
+                return true;
+            }
+        }
         // ZT Keyboard: then a code from ZT Authenticator, on fields that ask for one.
-        final View authenticatorView = dev.sagron.zerotrustkeyboard.otp.AuthenticatorCodeSuggestion.INSTANCE.view(
+        final View authenticatorView = cardField ? null : dev.sagron.zerotrustkeyboard.otp.AuthenticatorCodeSuggestion.INSTANCE.view(
                 this, getCurrentInputEditorInfo(), mSuggestionStripView, isTextFieldEmpty(), mZtAutofillShown);
         if (authenticatorView != null) {
             mSuggestionStripView.setExternalSuggestionView(authenticatorView, false);

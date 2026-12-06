@@ -25,6 +25,17 @@ class InsertActivity : Activity() {
         super.onCreate(savedInstanceState)
         asked = savedInstanceState?.getBoolean(ASKED) ?: false
         if (asked) return
+        val cardField = intent.getStringExtra(ZtApps.EXTRA_CARD_FIELD)
+        if (cardField != null) {
+            // The card chip: straight to ZT Wallet, for the one detail this field asks for.
+            val source = ZtApps.wallet(this)
+            if (source == null || cardField !in ZtApps.CARD_FIELDS) {
+                giveUp()
+                return
+            }
+            open(source, ZtApps.cardIntent(source, cardField))
+            return
+        }
         if (intent.getBooleanExtra(EXTRA_CODE, false)) {
             // The one-time code chip: straight to ZT Authenticator, no question.
             val source = ZtApps.authenticator(this)
@@ -113,6 +124,22 @@ class InsertActivity : Activity() {
                     Intent(context, InsertActivity::class.java)
                         .putExtra(EXTRA_CODE, true)
                         .putExtra(ZtApps.EXTRA_FOR_PACKAGE, editor?.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "could not open the insert screen", e)
+                InsertHandOver.cancel()
+            }
+        }
+
+        /** The card chip was tapped in [editor], a field for the card detail [field]: ask ZT Wallet. */
+        @JvmStatic
+        fun startCard(context: Context, editor: EditorInfo?, field: String) {
+            InsertHandOver.ask(editor?.packageName, editor?.fieldId ?: 0, SystemClock.elapsedRealtime())
+            try {
+                context.startActivity(
+                    Intent(context, InsertActivity::class.java)
+                        .putExtra(ZtApps.EXTRA_CARD_FIELD, field)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 )
             } catch (e: Exception) {
