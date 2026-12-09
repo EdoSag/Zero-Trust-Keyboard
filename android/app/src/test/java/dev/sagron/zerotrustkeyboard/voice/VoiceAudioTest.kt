@@ -151,4 +151,78 @@ class VoiceAudioTest {
         detector.add(tone(8000), 1600)
         assertTrue(detector.level > 0.8f)
     }
+
+    @Test fun listensForTheKeyboardLanguageUnlessAnotherWasPicked() {
+        val languages = VoiceAudio.languages(
+            listOf(Locale.forLanguageTag("he-IL"), Locale.US, Locale.UK, Locale("iw"), Locale.ROOT)
+        )
+        assertEquals(listOf("he", "en"), languages)
+        // English speech on the Hebrew keyboard used to be written as Hebrew: only a pick changes that.
+        assertEquals("he", VoiceAudio.listeningLanguage("he", null, languages))
+        assertEquals("en", VoiceAudio.listeningLanguage("he", "en", languages))
+        assertEquals("en", VoiceAudio.listeningLanguage("en", null, languages))
+        // A pick for a language that was removed from the keyboard no longer counts.
+        assertEquals("he", VoiceAudio.listeningLanguage("he", "ru", languages))
+        assertEquals("he", VoiceAudio.listeningLanguage("he", "en", listOf("he")))
+    }
+
+    @Test fun aTapMovesToTheNextKeyboardLanguage() {
+        assertEquals("en", VoiceAudio.nextLanguage("he", listOf("he", "en")))
+        assertEquals("he", VoiceAudio.nextLanguage("en", listOf("he", "en")))
+        assertEquals("ru", VoiceAudio.nextLanguage("en", listOf("he", "en", "ru")))
+        assertEquals("he", VoiceAudio.nextLanguage("he", listOf("he")))
+        assertEquals("he", VoiceAudio.nextLanguage("he", emptyList()))
+        // A language that is not on the keyboard moves to the first one.
+        assertEquals("he", VoiceAudio.nextLanguage("fr", listOf("he", "en")))
+    }
+
+    @Test fun languagesAreNamedInTheirOwnLanguage() {
+        assertEquals("English", VoiceAudio.languageName("en"))
+        assertEquals("עברית", VoiceAudio.languageName("he"))
+        assertEquals("Français", VoiceAudio.languageName("fr"))
+    }
+
+    @Test fun aBreathBetweenSentencesIsABreak() {
+        val detector = SpeechEndDetector(pauseMillis = 2500)
+        feed(detector, 60, 5)                 // the room
+        feed(detector, 8000, 20)              // a sentence
+        assertFalse(detector.atBreak)
+        feed(detector, 60, 8)                 // 0.8 s: a gap between words
+        assertFalse(detector.atBreak)
+        feed(detector, 60, 1)                 // 0.9 s: a breath
+        assertTrue(detector.atBreak)
+        assertTrue(detector.newSpeech)
+        detector.cut()
+        // Nothing new was said: the same quiet is not a second break.
+        assertFalse(detector.atBreak)
+        assertFalse(detector.newSpeech)
+        feed(detector, 60, 5)
+        assertFalse(detector.atBreak)
+        // The next sentence and its breath are.
+        feed(detector, 8000, 15)
+        assertTrue(detector.newSpeech)
+        assertFalse(detector.atBreak)
+        assertEquals(SpeechEndDetector.State.LISTENING, feed(detector, 60, 9))
+        assertTrue(detector.atBreak)
+        assertEquals(900, detector.quietFor)
+    }
+
+    @Test fun aSingleWordIsNotCutOffAtABreath() {
+        val detector = SpeechEndDetector(pauseMillis = 2500)
+        feed(detector, 60, 5)
+        feed(detector, 8000, 6)               // "yes"
+        feed(detector, 60, 12)
+        assertTrue(detector.newSpeech)
+        assertFalse(detector.atBreak)
+    }
+
+    @Test fun cuttingAtBreaksDoesNotChangeWhenTheDictationEnds() {
+        val detector = SpeechEndDetector(pauseMillis = 2500)
+        feed(detector, 60, 5)
+        feed(detector, 8000, 20)
+        feed(detector, 60, 9)
+        detector.cut()
+        assertEquals(SpeechEndDetector.State.LISTENING, feed(detector, 60, 15))
+        assertEquals(SpeechEndDetector.State.FINISHED, feed(detector, 60, 1))
+    }
 }

@@ -389,7 +389,8 @@ class LearnedSync extends RoundSync {
         .firstOrNull;
     final baseKey = 'kb_sync_learned_base_$userId';
     final merge = mergeLearned(
-      phone: phone,
+      phone: phone.words,
+      overLimit: phone.over,
       account: account?.words,
       base: decodeLearnedBase(await prefs.read(baseKey)),
     );

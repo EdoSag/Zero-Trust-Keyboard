@@ -31,13 +31,21 @@ object LearnedWords {
         word.isNotEmpty() && word.length <= MAX_LENGTH && word.none { it.isWhitespace() || it.isISOControl() }
 
     /** The words of one language's history that sync, sorted. */
-    fun pick(entries: List<Entry>, max: Int = MAX_WORDS): List<String> =
-        entries.asSequence()
+    fun pick(entries: List<Entry>, max: Int = MAX_WORDS): List<String> = split(entries, max).first
+
+    /**
+     * The words of one language's history that sync, and the words that would if there were
+     * room for them ("over the limit"), both sorted. The second list is told to the sync so
+     * that a word this phone still knows is not taken for one it forgot: without it, a word
+     * pushed over the limit by newer words would be removed from the account.
+     */
+    fun split(entries: List<Entry>, max: Int = MAX_WORDS): Pair<List<String>, List<String>> {
+        val all = entries.asSequence()
             .filter { !it.notAWord && it.count >= MIN_COUNT && valid(it.word) }
             .sortedWith(compareByDescending<Entry> { it.count }.thenByDescending { it.timestamp }.thenBy { it.word })
             .map { it.word }
             .distinct()
-            .take(max)
-            .sorted()
             .toList()
+        return all.take(max).sorted() to all.drop(max).sorted()
+    }
 }

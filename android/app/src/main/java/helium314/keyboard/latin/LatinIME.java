@@ -189,11 +189,22 @@ public class LatinIME extends InputMethodService implements
                 mInputLogic.mConnection.getExpectedSelectionEnd() };
     }
 
-    /** ZT Keyboard: puts {@code text} in place of what is between two positions of the text field. */
-    public void ztReplaceText(final int start, final int end, final String text) {
+    /**
+     * ZT Keyboard: puts {@code text} in place of what is between two positions of the text field.
+     * @return false when the text field refused to select that part: nothing was typed then,
+     *  because typing would have put the text wherever the cursor happened to be.
+     */
+    public boolean ztReplaceText(final int start, final int end, final String text) {
         mInputLogic.finishInput();
-        mInputLogic.mConnection.setSelection(start, end);
+        final int oldStart = mInputLogic.mConnection.getExpectedSelectionStart();
+        final int oldEnd = mInputLogic.mConnection.getExpectedSelectionEnd();
+        if (!mInputLogic.mConnection.setSelection(start, end)) {
+            // The keyboard now believes in a selection the field did not make: look again.
+            mInputLogic.mConnection.resetCachesUponCursorMoveAndReturnSuccess(oldStart, oldEnd, false);
+            return false;
+        }
         onTextInput(text);
+        return true;
     }
     private final SubtypeState mSubtypeState = new SubtypeState((InputMethodSubtype subtype) -> { switchToSubtype(subtype); return Unit.INSTANCE; });
     private final StatsUtilsManager mStatsUtilsManager;

@@ -354,7 +354,19 @@ class EmojiSearchActivity : ComponentActivity() {
         keyboard.removeAllKeys()
         firstKey = null
         pressedKey = null
-        dictionaryFacilitator!!.getSuggestions(text.splitOnWhitespace()).filter { it.isEmoji }.forEach {
+        val words = text.splitOnWhitespace()
+        // ZT Keyboard: the word list's own order of the emoji of each typed word, best first.
+        val weights = HashMap<String, Int>()
+        for (word in words) {
+            try {
+                val targets = dictionaryFacilitator!!.getWordProperty(word.lowercase())?.mShortcutTargets ?: continue
+                dev.sagron.zerotrustkeyboard.emoji.EmojiOrder.add(weights, targets.map { it.mWord to it.mProbabilityInfo.mProbability })
+            } catch (e: Throwable) {
+                Log.w(TAG, "no order for the emoji of a word", e)
+            }
+        }
+        val found = dictionaryFacilitator!!.getSuggestions(words).filter { it.isEmoji }
+        dev.sagron.zerotrustkeyboard.emoji.EmojiOrder.sorted(found, weights) { it.word }.forEach {
             val emoji = getEmojiDefaultVersion(it.word)
             val popupSpec = getEmojiPopupSpec(emoji)
             val keyParams = Key.KeyParams(emoji, emoji.getCode(), if (popupSpec != null) EMOJI_HINT_LABEL else null, popupSpec,

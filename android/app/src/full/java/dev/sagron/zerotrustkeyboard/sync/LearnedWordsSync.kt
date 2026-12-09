@@ -22,17 +22,20 @@ object LearnedWordsSync {
     private const val READ_TIMEOUT_MILLIS = 5_000L
 
     /**
-     * The learned words of every language that is turned on, by language tag. Null when
-     * learning is switched off or a history could not be read: that must never look like
-     * "nothing learned", or the sync would remove the words from the account.
+     * The learned words of every language that is turned on, by language tag: under "words"
+     * the ones that sync, under "over" the ones that are over the limit of
+     * [LearnedWords.MAX_WORDS] (still known here, not sent). Null when learning is switched
+     * off or a history could not be read: that must never look like "nothing learned", or
+     * the sync would remove the words from the account.
      */
-    fun all(context: Context): Map<String, List<String>>? {
+    fun all(context: Context): Map<String, Map<String, List<String>>>? {
         if (!learning(context)) return null
         val words = HashMap<String, List<String>>()
+        val over = HashMap<String, List<String>>()
         for (locale in languages()) {
             val history = PersonalizationHelper.getUserHistoryDictionary(context, locale)
             val properties = history.getAllWordPropertiesOrNull(READ_TIMEOUT_MILLIS) ?: return null
-            words[locale.toLanguageTag()] = LearnedWords.pick(properties.map {
+            val (sent, rest) = LearnedWords.split(properties.map {
                 LearnedWords.Entry(
                     it.mWord,
                     it.mProbabilityInfo.mCount,
@@ -40,8 +43,10 @@ object LearnedWordsSync {
                     it.mIsNotAWord || it.mIsBeginningOfSentence,
                 )
             })
+            words[locale.toLanguageTag()] = sent
+            if (rest.isNotEmpty()) over[locale.toLanguageTag()] = rest
         }
-        return words
+        return mapOf("words" to words, "over" to over)
     }
 
     /**
