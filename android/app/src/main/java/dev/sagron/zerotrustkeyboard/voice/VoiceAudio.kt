@@ -134,6 +134,13 @@ class SpeechEndDetector(
     val newSpeech: Boolean get() = speechSinceCutMillis >= MIN_SPEECH_MILLIS
 
     /**
+     * True when any sound above the room was heard since the last [cut], however short: a
+     * quick "no" is shorter than what counts as speech elsewhere, and must not be thrown
+     * away with the silence.
+     */
+    val newSound: Boolean get() = speechSinceCutMillis > 0
+
+    /**
      * True at a breath between sentences: something was said since the last [cut], and the
      * speaker has now been quiet for a moment. What was said so far can be written down
      * while the speaker goes on.

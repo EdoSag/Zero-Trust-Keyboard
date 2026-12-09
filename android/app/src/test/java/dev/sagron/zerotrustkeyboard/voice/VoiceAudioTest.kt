@@ -207,6 +207,20 @@ class VoiceAudioTest {
         assertEquals(900, detector.quietFor)
     }
 
+    @Test fun aQuickWordAfterABreathIsNotTakenForSilence() {
+        val detector = SpeechEndDetector(pauseMillis = 2500)
+        feed(detector, 60, 5)
+        feed(detector, 8000, 20)
+        feed(detector, 60, 9)
+        detector.cut()
+        feed(detector, 60, 5)
+        assertFalse(detector.newSound)
+        feed(detector, 8000, 2)               // "no", a fifth of a second
+        feed(detector, 60, 10)
+        assertFalse(detector.newSpeech)
+        assertTrue(detector.newSound)
+    }
+
     @Test fun aSingleWordIsNotCutOffAtABreath() {
         val detector = SpeechEndDetector(pauseMillis = 2500)
         feed(detector, 60, 5)

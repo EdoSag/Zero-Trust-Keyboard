@@ -170,7 +170,7 @@ class VoiceRecorder(
                     detector.cut()
                     main.post(handOver)
                 }
-                tailHasSpeech = detector.newSpeech
+                tailHasSpeech = detector.newSound
                 val seconds = secondsBefore + synchronized(lock) { count } / VoiceAudio.SAMPLE_RATE
                 val level = detector.level
                 val heard = detector.heardSpeech
