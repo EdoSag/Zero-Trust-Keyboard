@@ -182,10 +182,16 @@ class TranslateTyping(private val ime: LatinIME) : TranslateBarView.Listener {
         // Typing the translation is itself input; it must not close the bar.
         current.translated = translated
         typing = true
-        try {
+        val replaced = try {
             ime.ztReplaceText(current.start, current.start + current.original.length, translated)
         } finally {
             typing = false
+        }
+        if (!replaced) {
+            // The text field would not select the original, so nothing was put in its place.
+            close()
+            toast(R.string.zt_translate_not_replaced)
+            return
         }
         state = State.DONE
         bar?.showDone(current.done)
@@ -426,11 +432,12 @@ class TranslateTyping(private val ime: LatinIME) : TranslateBarView.Listener {
                 return
             }
             typing = true
-            try {
+            val replaced = try {
                 ime.ztReplaceText(current.start, current.start + translated.length, current.original)
             } finally {
                 typing = false
             }
+            if (!replaced) toast(R.string.zt_translate_not_replaced)
         }
         close()
     }

@@ -31,6 +31,34 @@ object VoiceAudio {
     }
 
     /**
+     * The languages voice typing can listen for: those of the keyboard's languages, each once,
+     * in the keyboard's order. Languages Whisper cannot be told ("auto") are left out.
+     */
+    fun languages(keyboardLocales: List<Locale>): List<String> =
+        keyboardLocales.map { language(it) }.filter { it != "auto" }.distinct()
+
+    /**
+     * The language to listen for while the keyboard shows [keyboard]: the speaker's own
+     * pick for that keyboard language ([picked], or null) when it is still one of the
+     * keyboard's [languages], else the keyboard's language itself.
+     */
+    fun listeningLanguage(keyboard: String, picked: String?, languages: List<String>): String =
+        if (picked != null && picked in languages) picked else keyboard
+
+    /** The language a tap on the bar moves to: the next of [languages] after [current]. */
+    fun nextLanguage(current: String, languages: List<String>): String {
+        if (languages.isEmpty()) return current
+        return languages[(languages.indexOf(current) + 1) % languages.size]
+    }
+
+    /** A language's name in that language, as shown on the bar: "English", "עברית". */
+    fun languageName(code: String): String {
+        val locale = Locale.forLanguageTag(code)
+        val name = locale.getDisplayLanguage(locale).ifEmpty { code }
+        return name.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+    }
+
+    /**
      * How much of Whisper's 30 second window to work on for [sampleCount] samples of speech,
      * in fiftieths of a second (Whisper's unit), or 0 for the whole window. A short sentence
      * fills a small part of the window, and the rest costs time for nothing. Two seconds are
@@ -99,6 +127,34 @@ class SpeechEndDetector(
     /** True once the speaker has said something. */
     val heardSpeech: Boolean get() = speechMillis >= MIN_SPEECH_MILLIS
 
+    // Speech since the last [cut], for typing a long dictation piece by piece.
+    private var speechSinceCutMillis = 0
+
+    /** True when something was said since the last [cut] (or since the start). */
+    val newSpeech: Boolean get() = speechSinceCutMillis >= MIN_SPEECH_MILLIS
+
+    /**
+     * True when any sound above the room was heard since the last [cut], however short: a
+     * quick "no" is shorter than what counts as speech elsewhere, and must not be thrown
+     * away with the silence.
+     */
+    val newSound: Boolean get() = speechSinceCutMillis > 0
+
+    /**
+     * True at a breath between sentences: something was said since the last [cut], and the
+     * speaker has now been quiet for a moment. What was said so far can be written down
+     * while the speaker goes on.
+     */
+    val atBreak: Boolean get() = speechSinceCutMillis >= MIN_PIECE_SPEECH_MILLIS && quietMillis >= BREAK_MILLIS
+
+    /** How long the speaker has been quiet, in milliseconds. */
+    val quietFor: Int get() = quietMillis
+
+    /** What was said so far has been taken away to be written down. */
+    fun cut() {
+        speechSinceCutMillis = 0
+    }
+
     /** Loudness of the last piece, 0..1, for the level display. */
     var level = 0f
         private set
@@ -119,6 +175,7 @@ class SpeechEndDetector(
             if (!first) judgeAgain()
         } else if (isSpeech(loudness)) {
             speechMillis += millis
+            speechSinceCutMillis += millis
             quietMillis = 0
         } else {
             quietMillis += millis
@@ -158,6 +215,7 @@ class SpeechEndDetector(
         }
         // Never take back speech that was heard.
         if (speech >= speechMillis) {
+            speechSinceCutMillis += speech - speechMillis
             speechMillis = speech
             quietMillis = quiet
         }
@@ -166,5 +224,11 @@ class SpeechEndDetector(
     private companion object {
         const val MIN_SPEECH_MILLIS = 300
         const val MIN_SPEECH_LOUDNESS = 350f
+
+        /** A pause this long is a breath between sentences, not a gap between words. */
+        const val BREAK_MILLIS = 900
+
+        /** Less speech than this is not worth writing down on its own. */
+        const val MIN_PIECE_SPEECH_MILLIS = 1000
     }
 }

@@ -115,10 +115,14 @@ class KeyboardHost {
       false;
 
   /// The words the keyboard learned from typing, by language, for the
-  /// languages that are turned on. Null when learning is switched off in
-  /// the keyboard's settings or a history cannot be read now.
-  Future<WordsByLanguage?> learnedWords() async =>
-      decodeWordsByLanguage(await _channel.invokeMethod<Object?>('learnedWords'));
+  /// languages that are turned on: the ones that sync, and the ones over
+  /// the keyboard's limit (still known on this phone, not sent). Null when
+  /// learning is switched off in the keyboard's settings or a history
+  /// cannot be read now.
+  Future<PhoneLearnedWords?> learnedWords() async =>
+      decodePhoneLearnedWords(
+        await _channel.invokeMethod<Object?>('learnedWords'),
+      );
 
   /// Adds words to the typing history. False when learning is switched
   /// off, and nothing was added.
