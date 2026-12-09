@@ -1354,7 +1354,7 @@ New dictionary:
     <string name="zt_voice_stop_on_pause_summary">Finish by itself after a few seconds of silence</string>
     <string name="zt_voice_while_speaking">Write while I speak</string>
     <string name="zt_voice_while_speaking_summary">Each sentence is written when you take a breath, instead of everything at the end</string>
-    <string name="zt_voice_language_hint">Voice typing listens for one language at a time: the keyboard's language, shown on the bar while it listens. To speak another of your keyboard languages, tap the language on the bar. The keyboard remembers your choice.</string>
+    <string name="zt_voice_language_hint">Voice typing listens for one language at a time: the keyboard\'s language, shown on the bar while it listens. To speak another of your keyboard languages, tap the language on the bar. The keyboard remembers your choice.</string>
     <string name="zt_voice_language_is">Listening for %1$s</string>
     <string name="zt_voice_language_change">Listening for %1$s. Tap to change the language</string>
     <string name="zt_voice_used_for">Used for %1$s</string>
