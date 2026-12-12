@@ -13,6 +13,8 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.permissions.PermissionsUtil
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.SubtypeSettings
+import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.SettingsActivity2
 import helium314.keyboard.settings.SettingsDestination
@@ -21,6 +23,13 @@ import helium314.keyboard.settings.SettingsDestination
  * Voice typing in the keyboard: the microphone key starts listening, a second press (or
  * Done, or a pause in speech) stops, and the words are typed where the cursor is.
  * Recording and recognition happen on the phone; the sound is never stored or sent.
+ *
+ * It listens for the keyboard's language, or for another of the keyboard's languages that
+ * the speaker picked on the bar: Whisper writes what it hears in the language it is told,
+ * so English speech heard as Hebrew comes out as wrong Hebrew words.
+ *
+ * With "Write while I speak" each sentence is written at the speaker's next breath, while
+ * the listening goes on.
  */
 class VoiceTyping(private val ime: LatinIME) : VoiceBarView.Listener, VoiceRecorder.Listener {
     private enum class State { IDLE, LISTENING, WORKING }
@@ -32,6 +41,11 @@ class VoiceTyping(private val ime: LatinIME) : VoiceBarView.Listener, VoiceRecor
 
     /** Raised whenever work is abandoned, so a late result is not typed. */
     private var session = 0
+
+    // One dictation: the stretches of speech still being worked on, and what came of it.
+    private var waiting = 0
+    private var typedAny = false
+    private var failed = false
 
     // While the words are worked out, the bar counts the seconds, so a long wait is not
     // taken for a keyboard that hangs.
@@ -50,6 +64,7 @@ class VoiceTyping(private val ime: LatinIME) : VoiceBarView.Listener, VoiceRecor
         this.bar = bar
         bar?.listener = this
         if (state != State.IDLE) showBar()
+        if (state == State.LISTENING) showLanguage()
         if (state == State.WORKING) {
             bar?.showWorking(((SystemClock.elapsedRealtime() - workingSince) / 1000).toInt())
         }
@@ -70,7 +85,8 @@ class VoiceTyping(private val ime: LatinIME) : VoiceBarView.Listener, VoiceRecor
         session++
         recorder?.cancel()
         recorder = null
-        if (state == State.WORKING) VoiceEngine.cancel()
+        if (state == State.WORKING || waiting > 0) VoiceEngine.cancel()
+        waiting = 0
         state = State.IDLE
         handler.removeCallbacks(tick)
         hideBar()
@@ -90,34 +106,73 @@ class VoiceTyping(private val ime: LatinIME) : VoiceBarView.Listener, VoiceRecor
             openScreen(Intent(ime, VoicePermissionActivity::class.java))
             return
         }
-        val stopOnPause = ime.prefs().getBoolean(VoiceModels.PREF_STOP_ON_PAUSE, VoiceModels.DEFAULT_STOP_ON_PAUSE)
-        val newRecorder = VoiceRecorder(stopOnPause, this)
+        val prefs = ime.prefs()
+        val stopOnPause = prefs.getBoolean(VoiceModels.PREF_STOP_ON_PAUSE, VoiceModels.DEFAULT_STOP_ON_PAUSE)
+        val whileSpeaking = prefs.getBoolean(VoiceModels.PREF_WHILE_SPEAKING, VoiceModels.DEFAULT_WHILE_SPEAKING)
+        val newRecorder = VoiceRecorder(stopOnPause, whileSpeaking, this)
         if (!newRecorder.start()) {
             toast(R.string.zt_voice_no_microphone)
             return
         }
         recorder = newRecorder
         state = State.LISTENING
+        session++
+        waiting = 0
+        typedAny = false
+        failed = false
         showBar()
+        showLanguage()
         bar?.showListening(0, 0f, false)
     }
 
-    private fun finishListening() {
-        val samples = recorder?.stop()
-        recorder = null
-        val language = VoiceAudio.language(RichInputMethodManager.getInstance().currentSubtypeLocale)
-        val model = VoiceModels.forLanguage(ime, language)
-        // Under half a second there is no word to find.
-        if (samples == null || samples.size < VoiceAudio.SAMPLE_RATE / 2 || model == null) {
-            state = State.IDLE
-            hideBar()
+    /** The keyboard's language now, as Whisper names it. */
+    private fun keyboardLanguage() = VoiceAudio.language(RichInputMethodManager.getInstance().currentSubtypeLocale)
+
+    /** The languages of the keyboard, as Whisper names them. */
+    private fun languages(): List<String> = try {
+        VoiceAudio.languages(SubtypeSettings.getEnabledSubtypes(true).map { it.locale() })
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    /** The language to listen for: the keyboard's, or the one picked on the bar for it. */
+    private fun language(): String {
+        val keyboard = keyboardLanguage()
+        val picked = ime.prefs().getString(VoiceModels.PREF_LANGUAGE + keyboard, null)
+        return VoiceAudio.listeningLanguage(keyboard, picked, languages())
+    }
+
+    private fun showLanguage() {
+        val language = language()
+        if (language == "auto") {
+            bar?.showLanguage("", false)
             return
         }
+        bar?.showLanguage(VoiceAudio.languageName(language), languages().any { it != language })
+    }
+
+    private fun finishListening() {
+        val stretches = recorder?.stop() ?: emptyList()
+        recorder = null
         state = State.WORKING
+        for (samples in stretches) work(samples)
+        if (waiting == 0) {
+            finishDictation()
+            return
+        }
         workingSince = SystemClock.elapsedRealtime()
         handler.removeCallbacks(tick)
         tick.run()
-        val mine = ++session
+    }
+
+    /** Has a stretch of speech written down. The words are typed in the order they were said. */
+    private fun work(samples: FloatArray) {
+        // Under half a second there is no word to find.
+        if (samples.size < VoiceAudio.SAMPLE_RATE / 2) return
+        val language = language()
+        val model = VoiceModels.forLanguage(ime, language) ?: return
+        val mine = session
+        waiting++
         VoiceEngine.transcribe(model, samples, language) { heard, timing ->
             if (timing != null) {
                 ime.prefs().edit().putString(
@@ -126,14 +181,21 @@ class VoiceTyping(private val ime: LatinIME) : VoiceBarView.Listener, VoiceRecor
                 ).apply()
             }
             if (mine != session) return@transcribe
-            state = State.IDLE
-            handler.removeCallbacks(tick)
-            hideBar()
-            if (heard == null) {
-                toast(R.string.zt_voice_failed)
-            } else {
-                type(heard)
-            }
+            waiting--
+            if (heard == null) failed = true else type(heard)
+            if (waiting == 0 && state == State.WORKING) finishDictation()
+        }
+    }
+
+    /** Everything that was said has been worked on. */
+    private fun finishDictation() {
+        state = State.IDLE
+        handler.removeCallbacks(tick)
+        hideBar()
+        if (failed) {
+            toast(R.string.zt_voice_failed)
+        } else if (!typedAny) {
+            toast(R.string.zt_voice_nothing_heard)
         }
     }
 
@@ -144,10 +206,8 @@ class VoiceTyping(private val ime: LatinIME) : VoiceBarView.Listener, VoiceRecor
             null
         }
         val text = VoiceAudio.textToType(heard, before)
-        if (text.isEmpty()) {
-            toast(R.string.zt_voice_nothing_heard)
-            return
-        }
+        if (text.isEmpty()) return
+        typedAny = true
         ime.onTextInput(text)
     }
 
@@ -158,9 +218,25 @@ class VoiceTyping(private val ime: LatinIME) : VoiceBarView.Listener, VoiceRecor
 
     override fun onCancel() = cancel()
 
+    override fun onLanguage() {
+        if (state != State.LISTENING) return
+        val languages = languages()
+        val keyboard = keyboardLanguage()
+        val next = VoiceAudio.nextLanguage(language(), languages)
+        val prefs = ime.prefs().edit()
+        if (next == keyboard) prefs.remove(VoiceModels.PREF_LANGUAGE + keyboard)
+        else prefs.putString(VoiceModels.PREF_LANGUAGE + keyboard, next)
+        prefs.apply()
+        showLanguage()
+    }
+
     // VoiceRecorder.Listener
     override fun onLevel(level: Float, seconds: Int, heardSpeech: Boolean) {
         if (state == State.LISTENING) bar?.showListening(seconds, level, heardSpeech)
+    }
+
+    override fun onPiece(samples: FloatArray) {
+        if (state == State.LISTENING) work(samples)
     }
 
     override fun onShouldStop(nothingHeard: Boolean) {

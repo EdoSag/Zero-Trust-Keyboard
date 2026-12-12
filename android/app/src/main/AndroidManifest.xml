@@ -22,7 +22,7 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:supportsRtl="true"
-            android:allowBackup="true"
+            android:allowBackup="false"
             android:defaultToDeviceProtectedStorage="true"
             android:directBootAware="true"
             android:enableOnBackInvokedCallback="true"
@@ -62,6 +62,14 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
         <!-- Opens another Zero-Trust app's pick screen for the "Insert from ZT" key. -->
         <activity android:name="dev.sagron.zerotrustkeyboard.insert.InsertActivity"
                 android:theme="@android:style/Theme.Translucent.NoTitleBar"
+                android:excludeFromRecents="true"
+                android:taskAffinity=""
+                android:exported="false" />
+
+        <!-- ZT: add and remove the user's own emoji. Opened from settings and from the emoji keyboard. -->
+        <activity android:name="dev.sagron.zerotrustkeyboard.emoji.CustomEmojiActivity"
+                android:theme="@style/platformActivityTheme"
+                android:label="@string/zt_custom_emoji"
                 android:excludeFromRecents="true"
                 android:taskAffinity=""
                 android:exported="false" />

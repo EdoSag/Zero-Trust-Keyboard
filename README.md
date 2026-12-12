@@ -24,6 +24,9 @@ Keyboard**. Part of the [Zero-Trust suite](https://zerotrust.bz).
   download.
 - **Codes typed for you:** one-time codes from text messages, and codes
   from ZT Authenticator, offered as a chip above the keyboard.
+- **Card details from ZT Wallet:** on a checkout's card number, expiry,
+  security code or name field, a chip types that one detail of the card
+  you pick in ZT Wallet.
 - **Insert from ZT apps** (off by default): pick a value in another
   Zero-Trust app and the keyboard types it.
 - **Sync my personal dictionary** (optional, signed in): your added words
@@ -201,6 +204,15 @@ opens it with the category `bz.zerotrust.category.ONE_TIME_CODE` and the extra
 The code it hands back is typed in that field only, without being learned or put on the
 clipboard, and is dropped once `bz.zerotrust.extra.VALID_UNTIL` has passed. The chip stays
 away when the field already shows an autofill suggestion.
+
+Card details from ZT Wallet come the same way (`wallet/WalletCardSuggestion.kt`). On an empty
+field whose hint or label asks for a card number, expiry date (or its month or year), security
+code or name on card, the strip shows "Card number from ZT Wallet" (and so on). A tap opens ZT
+Wallet with the category `bz.zerotrust.category.CARD` and the extra
+`bz.zerotrust.extra.CARD_FIELD` (`number`, `expiry`, `expiryMonth`, `expiryYear`, `cvv` or
+`name`). ZT Wallet asks for the fingerprint, the user picks a card, and only that one detail
+comes back, typed in that field only, never learned or put on the clipboard. Code chips stay
+away from card fields, so a security code field never offers a one-time code.
 
 Writing help (phase K6) is in `android/app/src/main/java/dev/sagron/zerotrustkeyboard/lm/`
 with the engine in `android/llm/`: llama.cpp (MIT), fetched by CMake at a pinned release tag

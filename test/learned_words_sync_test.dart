@@ -139,6 +139,93 @@ void main() {
     expect(merge.upload, isFalse);
   });
 
+  test('a word pushed over the phone limit stays in the account', () {
+    // "old" was sent before; newer words pushed it over the limit, so the
+    // phone no longer sends it but still knows it.
+    final merge = mergeLearned(
+      phone: {
+        'en-US': {'new'},
+      },
+      overLimit: {
+        'en-US': {'old', 'never-sent'},
+      },
+      account: {
+        'en-US': {'old'},
+      },
+      base: {
+        'en-US': {'old'},
+      },
+    );
+    expect(merge.merged, {
+      'en-US': {'new', 'old'},
+    });
+    // Not added again to the phone that still has it, and a word over the
+    // limit does not go up by itself.
+    expect(merge.addToPhone, isEmpty);
+    expect(merge.upload, isTrue);
+  });
+
+  test('a word over the limit that left the account stays out', () {
+    final merge = mergeLearned(
+      phone: {
+        'en-US': {'new'},
+      },
+      overLimit: {
+        'en-US': {'old'},
+      },
+      account: {
+        'en-US': {'new'},
+      },
+      base: {
+        'en-US': {'new', 'old'},
+      },
+    );
+    expect(merge.merged, {
+      'en-US': {'new'},
+    });
+    expect(merge.addToPhone, isEmpty);
+    expect(merge.upload, isFalse);
+  });
+
+  test('a word really forgotten by the phone still leaves the account', () {
+    final merge = mergeLearned(
+      phone: {
+        'en-US': {'new'},
+      },
+      overLimit: const {},
+      account: {
+        'en-US': {'new', 'gone'},
+      },
+      base: {
+        'en-US': {'new', 'gone'},
+      },
+    );
+    expect(merge.merged, {
+      'en-US': {'new'},
+    });
+    expect(merge.upload, isTrue);
+  });
+
+  test('what the keyboard reports is read with its over-the-limit words', () {
+    final phone = decodePhoneLearnedWords({
+      'words': {
+        'he': ['שלום'],
+      },
+      'over': {
+        'he': ['מה'],
+      },
+    });
+    expect(phone!.words, {
+      'he': {'שלום'},
+    });
+    expect(phone.over, {
+      'he': {'מה'},
+    });
+    expect(decodePhoneLearnedWords({'words': <String, Object?>{}})!.over, isEmpty);
+    expect(decodePhoneLearnedWords(null), isNull);
+    expect(decodePhoneLearnedWords({'over': <String, Object?>{}}), isNull);
+  });
+
   test('words survive the trip through the account and the saved base', () {
     const item = LearnedWords({
       'he': {'שלום', 'מה'},

@@ -20,6 +20,16 @@ object VoiceModels {
     const val PREF_STOP_ON_PAUSE = "zt_voice_stop_on_pause"
     const val DEFAULT_STOP_ON_PAUSE = true
 
+    /** Write each sentence at the speaker's next breath, instead of everything at the end. */
+    const val PREF_WHILE_SPEAKING = "zt_voice_while_speaking"
+    const val DEFAULT_WHILE_SPEAKING = true
+
+    /**
+     * The language to listen for while the keyboard shows another one: this name plus the
+     * keyboard's language ("zt_voice_language_he" = "en"). Absent: the keyboard's language.
+     */
+    const val PREF_LANGUAGE = "zt_voice_language_"
+
     /** The last dictation: "<speech ms> <load ms> <work ms> <model file>". No words. */
     const val PREF_LAST_TIMING = "zt_voice_last_timing"
 

@@ -586,6 +586,11 @@
     <string name="zt_voice_delete_model">"למחוק את %1$s?"</string>
     <string name="zt_voice_stop_on_pause">"עצירה כשאני משתתק"</string>
     <string name="zt_voice_stop_on_pause_summary">"סיום אוטומטי אחרי כמה שניות של שקט"</string>
+    <string name="zt_voice_while_speaking">"כתיבה תוך כדי דיבור"</string>
+    <string name="zt_voice_while_speaking_summary">"כל משפט נכתב כשעוצרים לנשום, במקום הכול בסוף"</string>
+    <string name="zt_voice_language_hint">"ההקלדה הקולית מקשיבה לשפה אחת בכל פעם: שפת המקלדת, שמוצגת בסרגל בזמן ההקשבה. כדי לדבר בשפה אחרת משפות המקלדת, מקישים על השפה בסרגל. המקלדת זוכרת את הבחירה."</string>
+    <string name="zt_voice_language_is">"שפת ההקשבה: %1$s"</string>
+    <string name="zt_voice_language_change">"שפת ההקשבה: %1$s. הקישו כדי להחליף שפה"</string>
     <string name="zt_voice_used_for">"בשימוש עבור %1$s"</string>
     <string name="zt_voice_tuned_for">"מותאם ל%1$s"</string>
     <string name="zt_voice_download">"הורדת מודל דיבור"</string>
@@ -640,6 +645,7 @@
     <string name="zt_translate_not_here">"סיסמאות אינן מתורגמות"</string>
     <string name="zt_translate_needs_languages">"קודם יש להוריד את השפות לתרגום"</string>
     <string name="zt_translate_failed">"התרגום נכשל, נסו שוב"</string>
+    <string name="zt_translate_not_replaced">"שדה הטקסט הזה לא מאפשר למקלדת להחליף טקסט, ולכן דבר לא השתנה"</string>
     <string name="zt_translate_text_changed">"הטקסט השתנה, ולכן לא תורגם"</string>
     <string name="zt_sms_codes">"הצעת קודים מהודעות SMS"</string>
     <string name="zt_sms_codes_summary">"הצעת קוד חד־פעמי מהודעה שהגיעה ב־10 הדקות האחרונות. ההודעות נקראות בטלפון הזה בלבד, ושום דבר לא נשמר."</string>
@@ -647,6 +653,11 @@
     <string name="zt_sms_code_dismiss">"סגירת הקוד"</string>
     <string name="zt_authenticator_code">"קוד מ־%s"</string>
     <string name="zt_authenticator_code_dismiss">"הסתרת כפתור הקוד בשדה הזה"</string>
+    <string name="zt_wallet_card_number">"מספר כרטיס מ־%s"</string>
+    <string name="zt_wallet_card_expiry">"תוקף מ־%s"</string>
+    <string name="zt_wallet_card_cvv">"קוד אבטחה מ־%s"</string>
+    <string name="zt_wallet_card_name">"שם בעל הכרטיס מ־%s"</string>
+    <string name="zt_wallet_card_dismiss">"הסתרת כפתור הכרטיס בשדה הזה"</string>
     <string name="zt_proofread" tools:keep="@string/zt_proofread">"הגהה"</string>
     <string name="zt_proofread_working">"מגיה…"</string>
     <string name="zt_proofread_working_time">"מגיה… %d ש׳"</string>
@@ -707,4 +718,16 @@
     <string name="zt_writing_assist_untrusted">"אפליקציה בטלפון הזה משתמשת בשם של ZT Assist אבל אינה חתומה על ידי Zero-Trust, ולכן המקלדת לא משתמשת בה."</string>
     <string name="zt_writing_use_assist">"הגהה עם ZT Assist"</string>
     <string name="zt_writing_use_assist_summary">"טוב יותר, בעיקר בעברית, אבל איטי יותר. כשעדיין אין מודל ב־ZT Assist, נעשה שימוש במודל של המקלדת."</string>
+    <string name="zt_custom_emoji">"האימוג׳י שלי"</string>
+    <string name="zt_custom_emoji_add">"הוספה מתמונות"</string>
+    <string name="zt_custom_emoji_empty">"לחיצה על + יוצרת אימוג׳י משלך מתמונות."</string>
+    <string name="zt_custom_emoji_about">"אפשר ליצור אימוג׳י משלך מתמונות שבטלפון. הם נשלחים כתמונות קטנות, ולכן פועלים באפליקציות שמקבלות תמונות מהמקלדת, כמו רוב אפליקציות הצ׳אט. הם נשארים בטלפון הזה עד שליחתם. לחיצה על אימוג׳י כאן מסירה אותו."</string>
+    <string name="zt_custom_emoji_none">"עדיין אין אימוג׳י משלך."</string>
+    <string name="zt_custom_emoji_remove_question">"להסיר את האימוג׳י הזה?"</string>
+    <string name="zt_custom_emoji_remove">"הסרה"</string>
+    <string name="zt_custom_emoji_full">"אפשר לשמור עד %d אימוג׳י משלך. כדי להוסיף עוד יש להסיר כמה."</string>
+    <string name="zt_custom_emoji_failed">"חלק מהתמונות לא נוספו."</string>
+    <string name="zt_custom_emoji_send_failed">"לא ניתן לשלוח את האימוג׳י הזה."</string>
+    <string name="zt_custom_emoji_no_chooser">"אין בטלפון אפליקציה לבחירת תמונות."</string>
+    <string name="zt_custom_emoji_not_here">"האפליקציה הזו לא מקבלת כאן תמונות. האימוג׳י שלך פועלים באפליקציות צ׳אט."</string>
 </resources>

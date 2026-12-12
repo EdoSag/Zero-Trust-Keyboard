@@ -50,6 +50,18 @@ WordsByLanguage? decodeWordsByLanguage(Object? value) {
   };
 }
 
+/// What the keyboard reports of its typing history.
+typedef PhoneLearnedWords = ({WordsByLanguage words, WordsByLanguage over});
+
+/// Null when [value] is not what the keyboard sends: a map with the words
+/// that sync under "words" and the ones over its limit under "over".
+PhoneLearnedWords? decodePhoneLearnedWords(Object? value) {
+  if (value is! Map) return null;
+  final words = decodeWordsByLanguage(value['words']);
+  if (words == null) return null;
+  return (words: words, over: decodeWordsByLanguage(value['over']) ?? const {});
+}
+
 /// The saved `base` of [mergeLearned]; null when there is none or it cannot
 /// be read, which merges as on a first sync.
 WordsByLanguage? decodeLearnedBase(String? saved) {
@@ -96,10 +108,16 @@ class LearnedMerge {
 ///
 /// A language the phone does not report (not turned on here) is left as
 /// the account has it.
+///
+/// [overLimit] are words the phone still knows but does not send, because
+/// it sends only its most used words. They are not forgotten: one that is
+/// in the account stays there and is not added to the phone again. They do
+/// not go up by themselves.
 LearnedMerge mergeLearned({
   required WordsByLanguage phone,
   required WordsByLanguage? account,
   required WordsByLanguage? base,
+  WordsByLanguage overLimit = const {},
 }) {
   final merged = <String, Set<String>>{};
   final addToPhone = <String, List<String>>{};
@@ -111,6 +129,7 @@ LearnedMerge mergeLearned({
       continue;
     }
     final before = base?[language];
+    final over = overLimit[language] ?? const <String>{};
     final Set<String> both;
     if (account == null || before == null) {
       both = {...onPhone, ...inAccount};
@@ -119,12 +138,13 @@ LearnedMerge mergeLearned({
         for (final word in {...onPhone, ...inAccount, ...before})
           if (inAccount.contains(word) != before.contains(word)
               ? inAccount.contains(word)
-              : onPhone.contains(word))
+              : onPhone.contains(word) ||
+                    (over.contains(word) && inAccount.contains(word)))
             word,
       };
     }
     merged[language] = both;
-    final add = both.difference(onPhone).toList()..sort();
+    final add = both.difference(onPhone).difference(over).toList()..sort();
     if (add.isNotEmpty) addToPhone[language] = add;
   }
   merged.removeWhere((_, words) => words.isEmpty);

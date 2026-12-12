@@ -145,6 +145,17 @@ fun VoiceTypingScreen(onClickBack: () -> Unit) {
                     key = VoiceModels.PREF_STOP_ON_PAUSE,
                     default = VoiceModels.DEFAULT_STOP_ON_PAUSE,
                 )
+                SwitchPreference(
+                    name = stringResource(R.string.zt_voice_while_speaking),
+                    description = stringResource(R.string.zt_voice_while_speaking_summary),
+                    key = VoiceModels.PREF_WHILE_SPEAKING,
+                    default = VoiceModels.DEFAULT_WHILE_SPEAKING,
+                )
+                Text(
+                    stringResource(R.string.zt_voice_language_hint),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 PreferenceCategory(stringResource(R.string.zt_voice_models))
                 if (models.isEmpty()) {
                     Text(

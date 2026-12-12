@@ -50,6 +50,21 @@ class LearnedWordsTest {
         assertEquals(listOf("favourite", "recent"), picked)
     }
 
+    @Test fun `words over the limit are told apart from forgotten ones`() {
+        val (sent, over) = LearnedWords.split(
+            listOf(
+                Entry("old", 2, 10, false),
+                Entry("recent", 2, 50, false),
+                Entry("favourite", 9, 1, false),
+                Entry("once", 1, 99, false),
+            ),
+            max = 2,
+        )
+        assertEquals(listOf("favourite", "recent"), sent)
+        // Typed often enough to count, with no room left: still known, not sent.
+        assertEquals(listOf("old"), over)
+    }
+
     @Test fun `a word that arrives is checked the same way`() {
         assertTrue(LearnedWords.valid("שלום"))
         assertTrue(LearnedWords.valid("don't"))
