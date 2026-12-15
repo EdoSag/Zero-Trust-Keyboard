@@ -1,5 +1,7 @@
 # Zero-Trust Keyboard
 
+![Zero-Trust Keyboard](fastlane/metadata/android/en-US/images/featureGraphic.png)
+
 A private Android keyboard for the Zero-Trust suite. Everything you type
 stays on your phone: word prediction, autocorrect and learning run on the
 device, and the keyboard itself never uses the internet. On the phone it is
@@ -287,6 +289,14 @@ is in `fastlane/metadata/android/`. Screenshots are added there by hand.
   [zerotrust.bz/security](https://zerotrust.bz/security/).
 - [Privacy policy](https://zerotrust.bz/privacy/) and
   [terms](https://zerotrust.bz/terms/).
+
+## Support the project
+
+The Zero-Trust apps are free and open source, built by one developer. If they're
+useful to you, you can sponsor the work on
+[GitHub Sponsors](https://github.com/sponsors/EdoSag), once or every month.
+Sponsoring is a thank-you, not a purchase: it doesn't unlock features or change
+your account. More on [zerotrust.bz/support](https://zerotrust.bz/support/#sponsor).
 
 ## License
 
