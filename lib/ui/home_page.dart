@@ -36,6 +36,11 @@ class _HomePageState extends ConsumerState<HomePage>
     _poll = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_status?.ready != true) _refresh();
     });
+    // A reset link that started the app was accepted before this page was
+    // built, so the listener in build sees no change for it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(ztPasswordRecoveryProvider)) _openAccount();
+    });
   }
 
   @override
