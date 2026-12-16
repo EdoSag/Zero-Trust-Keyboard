@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
-import 'package:zerotrust_keyboard/app/auth_providers.dart';
 import 'package:zerotrust_keyboard/app/keyboard_config.dart';
 import 'package:zerotrust_keyboard/app/keyboard_host.dart';
 import 'package:zerotrust_keyboard/l10n/l10n.dart';
@@ -38,9 +37,9 @@ Widget app(FakeHost host, {Locale locale = ZtLanguages.english}) {
       ztPreferencesStoreProvider.overrideWithValue(InMemoryPreferencesStore()),
       keyboardHostProvider.overrideWithValue(host),
       // No account: the keyboard's normal state.
-      currentUserProvider.overrideWithValue(null),
-      // No Supabase in tests: no auth events either.
-      authStateChangesProvider.overrideWith((ref) => const Stream.empty()),
+      ztSignedInUserIdProvider.overrideWithValue(null),
+      // No Supabase in tests: no session events either.
+      ztSessionEventsProvider.overrideWith((ref) => const Stream.empty()),
     ],
     child: MaterialApp(
       // The suite's real theme: its full-width buttons break rows that a

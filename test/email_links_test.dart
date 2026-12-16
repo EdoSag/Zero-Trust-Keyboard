@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zerotrust_keyboard/app/email_links.dart';
+import 'package:zero_trust_core/zero_trust_core.dart';
 
 void main() {
   test('the reset link of the email carries the one-time code after the #', () {
     expect(
-      EmailLinks.recoveryTokenOf(
+      ZtEmailLinks.recoveryTokenOf(
         Uri.parse(
           'https://zerotrust.bz/auth/keyboard/#token_hash=abc123&type=recovery',
         ),
@@ -14,10 +14,15 @@ void main() {
   });
 
   test('the address the app asks Supabase to send people to is that page', () {
-    expect(EmailLinks.passwordReset, 'https://zerotrust.bz/auth/keyboard/');
     expect(
-      EmailLinks.recoveryTokenOf(
-        Uri.parse('${EmailLinks.passwordReset}#token_hash=t&type=recovery'),
+      ZtEmailLinks.passwordResetFor('keyboard'),
+      'https://zerotrust.bz/auth/keyboard/',
+    );
+    expect(
+      ZtEmailLinks.recoveryTokenOf(
+        Uri.parse(
+          '${ZtEmailLinks.passwordResetFor('keyboard')}#token_hash=t&type=recovery',
+        ),
       ),
       't',
     );
@@ -38,7 +43,11 @@ void main() {
       // The code must be after the #, where no server sees it.
       'https://zerotrust.bz/auth/keyboard/?token_hash=abc&type=recovery',
     ]) {
-      expect(EmailLinks.recoveryTokenOf(Uri.parse(link)), isNull, reason: link);
+      expect(
+        ZtEmailLinks.recoveryTokenOf(Uri.parse(link)),
+        isNull,
+        reason: link,
+      );
     }
   });
 }
