@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
-import '../app/auth_providers.dart';
 import '../app/keyboard_host.dart';
 import 'personal_word.dart';
 import 'keyboard_settings.dart';
@@ -26,7 +25,7 @@ class SyncEnabled extends AsyncNotifier<bool> {
 
   @override
   Future<bool> build() async {
-    final userId = ref.watch(currentUserProvider)?.id;
+    final userId = ref.watch(ztSignedInUserIdProvider);
     if (userId == null) {
       _key = null;
       return false;
@@ -97,7 +96,7 @@ abstract class RoundSync extends Notifier<ItemSyncStatus> {
     final unlocked = ref.watch(
       vaultControllerProvider.select((s) => s is VaultUnlocked),
     );
-    final userId = ref.watch(currentUserProvider)?.id;
+    final userId = ref.watch(ztSignedInUserIdProvider);
     _active = false;
     if (!enabled || !unlocked || userId == null) {
       return const ItemSyncStatus();

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
-import '../app/auth_providers.dart';
 import '../app/keyboard_config.dart';
 import '../app/keyboard_host.dart';
 import '../sync/item_sync.dart';
@@ -36,6 +35,11 @@ class _HomePageState extends ConsumerState<HomePage>
     // tells the app when it closes. Look again every second until set up.
     _poll = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_status?.ready != true) _refresh();
+    });
+    // A reset link that started the app was accepted before this page was
+    // built, so the listener in build sees no change for it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(ztPasswordRecoveryProvider)) _openAccount();
     });
   }
 
@@ -89,7 +93,7 @@ class _HomePageState extends ConsumerState<HomePage>
 
     // A password-reset link from an email opened the app: the new password
     // is chosen on the account page.
-    ref.listen(passwordRecoveryProvider, (_, bool recovering) {
+    ref.listen(ztPasswordRecoveryProvider, (_, bool recovering) {
       if (!recovering) return;
       // Above the account page there may be the Forgot password screen.
       Navigator.of(context).popUntil(
@@ -101,7 +105,7 @@ class _HomePageState extends ConsumerState<HomePage>
     final l = context.l10n;
     final host = ref.read(keyboardHostProvider);
     final status = _status;
-    final user = ref.watch(currentUserProvider);
+    final userId = ref.watch(ztSignedInUserIdProvider);
     final locked = ref.watch(vaultControllerProvider) is VaultLocked;
 
     return Scaffold(
@@ -153,9 +157,9 @@ class _HomePageState extends ConsumerState<HomePage>
           ),
           _Header(
             l.accountHeader,
-            trailing: user == null ? l.accountOptional : null,
+            trailing: userId == null ? l.accountOptional : null,
           ),
-          if (user == null) ...[
+          if (userId == null) ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: ZtSpacing.md),
               child: Text(l.accountSignedOutBody),
@@ -178,15 +182,18 @@ class _HomePageState extends ConsumerState<HomePage>
               leading: Icon(
                 locked ? Icons.lock_outline : Icons.account_circle_outlined,
               ),
-              title: Text(user.email ?? l.accountHeader),
+              title: Text(
+                ref.read(accountServiceProvider).currentEmail ??
+                    l.accountHeader,
+              ),
               subtitle: Text(locked ? l.accountLocked : l.accountSettings),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openAccount,
             ),
-          if (user != null && !locked) const _SyncWordsTile(),
-          if (user != null && !locked) const _SyncClipsTile(),
-          if (user != null && !locked) const _SyncSettingsTile(),
-          if (user != null && !locked) const _SyncLearnedTile(),
+          if (userId != null && !locked) const _SyncWordsTile(),
+          if (userId != null && !locked) const _SyncClipsTile(),
+          if (userId != null && !locked) const _SyncSettingsTile(),
+          if (userId != null && !locked) const _SyncLearnedTile(),
           _Header(l.appHeader),
           const _LanguageTile(),
           const _ThemeTile(),
