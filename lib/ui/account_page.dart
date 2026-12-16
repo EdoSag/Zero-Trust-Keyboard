@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 /// The optional Zero-Trust account, opened from the home page.
@@ -17,11 +16,11 @@ import 'package:zero_trust_core/zero_trust_core.dart';
 ///
 /// The keyboard never waits on any of this: it types without an account and
 /// while the app is locked.
-class AccountPage extends ConsumerWidget {
+class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return ZtAccountGate(
       // The keyboard works without an account; there is no "use without an
       // account" vault to offer.
