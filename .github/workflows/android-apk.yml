@@ -73,56 +73,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Write .env when it is not committed
-        env:
-          ENV_FILE: ${{ secrets.ENV_FILE }}
-        run: |
-          if [ -f .env ]; then
-            echo "Using the .env committed in the repository."
-          elif [ -n "$ENV_FILE" ]; then
-            printf '%s\n' "$ENV_FILE" > .env
-            echo "Wrote .env from the ENV_FILE secret."
-          else
-            # Public client values (the Supabase URL and publishable key ship
-            # inside every APK anyway). Set an ENV_FILE secret to override.
-            cat > .env <<'ENVEOF'
-          SUPABASE_URL=https://ohgxpnchqmisvktqjmcx.supabase.co
-          SUPABASE_ANON_KEY=sb_publishable_C1geAnwr0LZSxfQKRg21YA_G-OXHYky
-          ENVEOF
-            echo "Wrote .env with the shared public Supabase values."
-          fi
+        uses: EdoSag/Zero-Trust-Core/.github/actions/write-env@52ea3a063bc2ba39c12c265f9dfbda6900bfde78 # shared steps
+        with:
+          env-file: ${{ secrets.ENV_FILE }}
 
       - name: Restore the release keystore
-        # Pull request builds never get the real keystore: a pull request can
-        # change what this job runs, and whatever runs here could copy the
-        # key. They are signed with a throwaway key below. For a build of a
-        # branch that installs over a released app, start this workflow by
-        # hand on that branch (Actions > Android APK > Run workflow).
-        env:
-          KEYSTORE_BASE64: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
-          KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/codemagic.keystore"
-          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            # Lets a PR still prove the app builds; this APK will not install
-            # over a released one. Releases never use a throwaway key.
-            echo "::notice::Pull request build: signed with a throwaway key, so it will not install over a released app."
-            KEYSTORE_PASSWORD=$(openssl rand -hex 16)
-            echo "::add-mask::$KEYSTORE_PASSWORD"
-            keytool -genkeypair -keystore "$RUNNER_TEMP/codemagic.keystore" -storetype PKCS12 \
-              -alias zerotrust -keyalg RSA -keysize 2048 -validity 1 \
-              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=PR build"
-          else
-            echo "::error::Missing signing secrets. Add ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD under Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-          # android/app/build.gradle.kts reads these (shared names across the apps).
-          {
-            echo "CM_BUILD_DIR=$RUNNER_TEMP"
-            echo "CM_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
-            echo "CM_KEY_ALIAS=zerotrust"
-            echo "CM_KEY_PASSWORD=$KEYSTORE_PASSWORD"
-          } >> "$GITHUB_ENV"
+        # A pull request never gets the real key, whatever is passed in: it is
+        # signed with a throwaway key and will not install over a released app.
+        uses: EdoSag/Zero-Trust-Core/.github/actions/signing-key@52ea3a063bc2ba39c12c265f9dfbda6900bfde78 # shared steps
+        with:
+          keystore-base64: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          keystore-password: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
 
       - name: Version and build number
         run: |
@@ -306,19 +267,16 @@ jobs:
           name: ${{ env.OFFLINE_APK }}
 
       - name: Publish the GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="v$VERSION-build$BUILD"
-          SUBJECT=$(git log -1 --pretty=%s)
-          gh release create "$TAG" "$APK" "$OFFLINE_APK" ${AAB:+"$AAB"} \
-            --target "$GITHUB_SHA" \
-            --title "$APP_TITLE $VERSION (build $BUILD)" \
-            --notes "Latest change: $SUBJECT
+        uses: EdoSag/Zero-Trust-Core/.github/actions/publish-release@52ea3a063bc2ba39c12c265f9dfbda6900bfde78 # shared steps
+        with:
+          app-title: ${{ env.APP_TITLE }}
+          version: ${{ env.VERSION }}
+          build: ${{ env.BUILD }}
+          apk: ${{ env.APK }}
+          aab: ${{ env.AAB }}
+          extra-files: ${{ env.OFFLINE_APK }}
+          slug: ${{ env.APP_SLUG }}
+          extra-notes: |-
+            Then open ZT Keyboard and follow the two setup steps.
 
-          Download **$APK** below and open it on your phone to install or update. Android may ask you to allow installs from this source the first time. Then open ZT Keyboard and follow the two setup steps.
-
-          **$OFFLINE_APK** is the Offline edition: the same keyboard with no internet permission, no account and no sync. It installs as a separate app.
-
-          The .aab file is for uploading to the Google Play Console; phones install the .apk." \
-            --latest
+            **{slug}-offline-{version}-build{build}.apk** is the Offline edition: the same keyboard with no internet permission, no account and no sync. It installs as a separate app.
