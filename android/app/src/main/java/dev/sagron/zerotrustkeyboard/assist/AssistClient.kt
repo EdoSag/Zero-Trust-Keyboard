@@ -13,6 +13,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
+import dev.sagron.zerotrustkeyboard.ZtSameSigner
 import helium314.keyboard.latin.utils.Log
 
 /**
@@ -234,7 +235,7 @@ class AssistClient(context: Context) {
             } catch (e: RuntimeException) {
                 return AssistWriting.Presence.NOT_INSTALLED
             }
-            return if (packages.checkSignatures(context.packageName, AssistWriting.PACKAGE) == PackageManager.SIGNATURE_MATCH)
+            return if (ZtSameSigner.matches(context, AssistWriting.PACKAGE))
                 AssistWriting.Presence.READY
             else AssistWriting.Presence.UNTRUSTED
         }

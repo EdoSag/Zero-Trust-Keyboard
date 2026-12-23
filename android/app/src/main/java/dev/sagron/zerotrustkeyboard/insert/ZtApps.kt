@@ -4,7 +4,7 @@ package dev.sagron.zerotrustkeyboard.insert
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
+import dev.sagron.zerotrustkeyboard.ZtSameSigner
 
 /**
  * The Zero-Trust apps on this phone that can hand a text to the keyboard: a contact's
@@ -14,6 +14,13 @@ import android.content.pm.PackageManager
  * app as usual and chooses, and the app gives back only the chosen text. The keyboard never
  * reads another app's data. Both sides check that the other one is signed with the same
  * key, so no other app can offer itself here or ask a Zero-Trust app for a value.
+ *
+ * The names below are the suite's: each one equals the constant of the same name in
+ * Zero-Trust-Core's `ZtIntents` (bz.zerotrust.core.ZtIntents, and ZtIntents in Dart), and a
+ * name is never changed. The keyboard keeps its own copy because this code is also the
+ * Offline edition, which is built without Flutter and so without the core's Android plugin
+ * (see app/build.gradle.kts); test/zt_intents_names_test.dart checks every value against
+ * the core's list. The signer check is [ZtSameSigner], the keyboard's copy of the core's.
  */
 object ZtApps {
     /** Asks a Zero-Trust app to let the user pick a text. Answered with [EXTRA_TEXT]. */
@@ -51,9 +58,8 @@ object ZtApps {
         }
         return found.mapNotNull { info ->
             val activity = info.activityInfo ?: return@mapNotNull null
-            if (activity.packageName == context.packageName) return@mapNotNull null
-            if (pm.checkSignatures(context.packageName, activity.packageName) != PackageManager.SIGNATURE_MATCH)
-                return@mapNotNull null
+            // Another app (not the keyboard itself) signed with the keyboard's own key.
+            if (!ZtSameSigner.isSibling(context, activity.packageName)) return@mapNotNull null
             val label = activity.applicationInfo.loadLabel(pm).toString()
             Source(ComponentName(activity.packageName, activity.name), label)
         }.sortedBy { it.label.lowercase() }
@@ -76,7 +82,7 @@ object ZtApps {
         } catch (e: Exception) {
             null
         } ?: return null
-        if (pm.checkSignatures(context.packageName, activity.packageName) != PackageManager.SIGNATURE_MATCH) return null
+        if (!ZtSameSigner.matches(context, activity.packageName)) return null
         return Source(ComponentName(activity.packageName, activity.name), activity.applicationInfo.loadLabel(pm).toString())
     }
 

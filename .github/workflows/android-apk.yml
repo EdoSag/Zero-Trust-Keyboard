@@ -73,14 +73,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Write .env when it is not committed
-        uses: EdoSag/Zero-Trust-Core/.github/actions/write-env@52ea3a063bc2ba39c12c265f9dfbda6900bfde78 # shared steps
+        uses: EdoSag/Zero-Trust-Core/.github/actions/write-env@f96b1b04ff4959ab101ac30c538e87c3298838c2 # shared steps, Core Dev for the release D pilot (not a release)
         with:
           env-file: ${{ secrets.ENV_FILE }}
 
       - name: Restore the release keystore
         # A pull request never gets the real key, whatever is passed in: it is
         # signed with a throwaway key and will not install over a released app.
-        uses: EdoSag/Zero-Trust-Core/.github/actions/signing-key@52ea3a063bc2ba39c12c265f9dfbda6900bfde78 # shared steps
+        uses: EdoSag/Zero-Trust-Core/.github/actions/signing-key@f96b1b04ff4959ab101ac30c538e87c3298838c2 # shared steps, Core Dev for the release D pilot (not a release)
         with:
           keystore-base64: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
           keystore-password: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
@@ -267,7 +267,7 @@ jobs:
           name: ${{ env.OFFLINE_APK }}
 
       - name: Publish the GitHub Release
-        uses: EdoSag/Zero-Trust-Core/.github/actions/publish-release@52ea3a063bc2ba39c12c265f9dfbda6900bfde78 # shared steps
+        uses: EdoSag/Zero-Trust-Core/.github/actions/publish-release@f96b1b04ff4959ab101ac30c538e87c3298838c2 # shared steps, Core Dev for the release D pilot (not a release)
         with:
           app-title: ${{ env.APP_TITLE }}
           version: ${{ env.VERSION }}
